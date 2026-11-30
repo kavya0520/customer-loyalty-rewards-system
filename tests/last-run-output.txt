@@ -1,0 +1,116 @@
+KiddoRewards automated test run (final)
+Run by Claude in a sandbox: PHP 8.3 built-in server (8 workers) + MariaDB 10.11.
+Database: a fresh import of the owner's original export (customer_loyalty_db (1).sql).
+NOT yet run on the owner's XAMPP setup - please re-run it there (see TESTING.md).
+Date: 2026-11-29
+
+
+== Registration and login
+PASS  Invalid registrations (bad email, short/mismatched password, bad phone) create no user
+PASS  Valid registration creates a customer account
+PASS  Password is stored as a bcrypt hash, not plain text
+PASS  Duplicate email is rejected
+PASS  Customer can log in and reach the dashboard
+PASS  Wrong password does not log in
+PASS  Unknown email does not log in
+PASS  SQL injection in the login form fails safely (no login, no server error)
+PASS  Login without CSRF token is rejected (403)
+PASS  Session ID changes after login (session fixation protection)
+PASS  Deactivated account cannot log in
+PASS  Deactivated account's existing session is sent away from the dashboard
+
+== Admin / customer authorization
+PASS  Anonymous visitors are redirected to login from every admin page
+PASS  Anonymous visitors are redirected to login from every customer page
+PASS  Customers get 403 on every admin page
+PASS  Admin gets 403 on customer-only pages
+PASS  Customer cannot call admin actions (points adjustment) - 403 and balance unchanged
+PASS  Customer cannot view QR images through the admin endpoint
+PASS  Diagnostic page test-connection.php is blocked for non-admins
+PASS  Diagnostic page is available to admin
+
+== QR generation
+PASS  Admin generates the requested number of QR codes
+PASS  Every generated QR code has a unique 64-character token hash
+PASS  New QR codes start as 'unused'
+PASS  QR images were written to disk
+PASS  Admin can view a QR image through the protected endpoint
+PASS  QR generation rejects quantity 0, 101 and non-numeric input
+PASS  token_hash column has a UNIQUE index in the database
+
+== QR scanning and points
+PASS  Scanning while logged out redirects to login
+PASS  Valid scan awards the product's points
+PASS  QR becomes 'redeemed' and records who/when
+PASS  One 'earned' transaction is linked to the QR code
+PASS  A successful scan is logged
+PASS  Repeat scan by the same customer is refused (no extra points)
+PASS  Repeat scan is logged as failed
+PASS  A different customer cannot reuse an already redeemed QR
+PASS  Malformed tokens (short, uppercase, SQL text, arrays) never cause a server error
+PASS  Malformed and unknown tokens award nothing
+PASS  Invalid scans are logged as failed
+PASS  Scan without CSRF token is rejected (403)
+PASS  QR for an inactive product awards nothing and stays unused
+PASS  Race test: two customers scanning the same QR at the same instant - exactly one gets the points (5 rounds)
+PASS  Double-submit race: same customer, same QR, two simultaneous requests - points awarded once
+
+== Points calculation and history
+PASS  Balance equals earned - redeemed (+/- adjustments) from the transaction history
+PASS  Points history page shows the customer's earned entries
+PASS  Points history filter works (earned only)
+PASS  A customer only sees their own history
+
+== Reward redemption
+PASS  Insufficient points: redemption refused, nothing changes
+PASS  Out-of-stock reward cannot be redeemed
+PASS  Inactive reward cannot be redeemed
+PASS  Non-existent, negative and non-numeric reward IDs are rejected safely
+PASS  Redeem without CSRF token is rejected (403)
+PASS  Successful redemption creates a pending redemption with the right points
+PASS  Redemption code has the KIDDO- format
+PASS  Points are deducted correctly
+PASS  Reward stock decreases by exactly one
+PASS  A 'redeemed' transaction is recorded
+PASS  Redemption history shows the code and pending status
+PASS  Another customer cannot see this redemption
+PASS  Race test: 2 simultaneous redemptions with points for only one - one succeeds, balance never negative
+PASS  Race test: last item in stock redeemed by two customers at once - exactly one wins, stock never negative
+PASS  Redemption codes are unique
+
+== Admin redemption handling, customers and rewards
+PASS  Anonymous/CSRF-less status change is blocked
+PASS  A customer cannot fulfil a redemption (403)
+PASS  Invalid status value is rejected
+PASS  Admin can mark a redemption as fulfilled
+PASS  A processed redemption cannot be changed again
+PASS  Admin can cancel a pending redemption
+PASS  Cancellation does NOT refund points or restore stock (intentionally postponed feature)
+PASS  Admin adjustment that would make the balance negative is refused
+PASS  Admin adjustment adds points and records an 'adjustment' transaction
+PASS  Admin reward form rejects negative points and negative stock
+PASS  Stock cannot be reduced below zero
+PASS  Admin can deactivate a reward
+PASS  SQL injection in the customer search is harmless
+PASS  Hostile query string handled safely: /admin/transactions.php?type=x%27%20OR%20%271%27%3D%271
+PASS  Hostile query string handled safely: /admin/scan-logs.php?q=%25%27
+PASS  Hostile query string handled safely: /admin/customers.php?id=0%20OR%201=1
+PASS  Hostile query string handled safely: /admin/transactions.php?from=not-a-date
+PASS  Transactions, scan logs and reports pages load
+
+== Output escaping (XSS)
+PASS  A script tag in a customer's name is escaped on every admin page
+PASS  ...and on the customer's own pages
+PASS  HTML inside a reward name is escaped for customers
+
+== Data integrity
+PASS  No test customer has a negative balance
+PASS  No reward has negative stock
+PASS  Every redeemed QR has exactly one earning transaction
+PASS  Pre-existing users' balances were not changed by the tests
+PASS  Pre-existing rewards and QR codes were not changed by the tests
+
+== Cleaning up test data
+Test rows removed.
+
+RESULT: 87 passed, 0 failed, 87 total

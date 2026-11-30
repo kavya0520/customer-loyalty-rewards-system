@@ -1,0 +1,18 @@
+# Secrets and local configuration
+.env
+
+# Generated QR images contain secret tokens - never commit them
+uploads/qr-codes/*.png
+
+# Dependencies (restore with: composer install)
+/vendor/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Private database exports (real customer data) - never publish
+database/private/
+database/*.private.sql
