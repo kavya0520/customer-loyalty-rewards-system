@@ -1,7 +1,1 @@
-# Do not list folder contents.
-Options -Indexes
-
-# Never serve private files over the web.
-<FilesMatch "^(\.env.*|composer\.(json|lock)|.*\.sql)$">
-    Require all denied
-</FilesMatch>
+Require all denied
